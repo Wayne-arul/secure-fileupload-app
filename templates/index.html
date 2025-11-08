@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Text File Upload</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .security-features {
+            background-color: #f8f9fa;
+            border-left: 4px solid #0d6efd;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .file-table {
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .upload-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .stats-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="display-4 text-primary">🔒 Secure Text File Upload</h1>
+                <p class="lead">Upload and manage text files securely with comprehensive protection</p>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                        <strong>{{ 'Error!' if category == 'error' else 'Success!' }}</strong> {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h3>Upload Text File</h3>
+                    <p class="mb-0">Only .txt files are allowed. All uploads are scanned for security threats.</p>
+                </div>
+                <div class="col-md-4">
+                    <form method="post" action="/upload" enctype="multipart/form-data" id="uploadForm">
+                        <div class="input-group">
+                            <input class="form-control" type="file" name="file" id="fileInput" accept=".txt" required>
+                            <button type="submit" class="btn btn-light" id="uploadBtn">
+                                <span class="spinner-border spinner-border-sm d-none" role="status" aria-hidden="true"></span>
+                                Upload
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Features -->
+        <div class="security-features">
+            <h5>🛡️ Security Features</h5>
+            <div class="row">
+                <div class="col-md-3">
+                    <small><strong>File Type Validation</strong> - Only .txt files allowed</small>
+                </div>
+                <div class="col-md-3">
+                    <small><strong>Content Scanning</strong> - MIME type and magic bytes detection</small>
+                </div>
+                <div class="col-md-3">
+                    <small><strong>Secure Filenames</strong> - Random UUID mapping</small>
+                </div>
+                <div class="col-md-3">
+                    <small><strong>Size Limits</strong> - Maximum 1MB per file</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h4 class="text-primary">{{ files|length }}</h4>
+                    <p class="mb-0 text-muted">Total Files</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h4 class="text-success">1 MB</h4>
+                    <p class="mb-0 text-muted">Max File Size</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h4 class="text-info">.txt</h4>
+                    <p class="mb-0 text-muted">Allowed Format</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card text-center">
+                    <h4 class="text-warning">🔍</h4>
+                    <p class="mb-0 text-muted">Content Scanned</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- File List -->
+        <div class="card file-table">
+            <div class="card-header bg-white">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h4 class="mb-0">📁 Uploaded Files</h4>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <span class="badge bg-primary">{{ files|length }} files</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                {% if files %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Filename</th>
+                                <th>Size</th>
+                                <th>Uploaded</th>
+                                <th>Security ID</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for file in files %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-light text-dark me-2">TXT</span>
+                                        <span class="filename">{{ file.original_name }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-muted">{{ "%.1f"|format(file.file_size / 1024) }} KB</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">{{ file.upload_time.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </td>
+                                <td>
+                                    <code class="text-info" style="font-size: 0.8em;">{{ file.file_id[:8] }}...</code>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a href="/view/{{ file.file_id }}" class="btn btn-outline-info" title="View File">
+                                            👁️ View
+                                        </a>
+                                        <a href="/download/{{ file.file_id }}" class="btn btn-outline-success" title="Download">
+                                            ⬇️ Download
+                                        </a>
+                                        <form action="/delete/{{ file.file_id }}" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-outline-danger" 
+                                                    onclick="return confirm('Are you sure you want to delete &quot;{{ file.original_name }}&quot;?')"
+                                                    title="Delete">
+                                                🗑️ Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <div class="mb-3">
+                        <span style="font-size: 3rem;">📄</span>
+                    </div>
+                    <h5 class="text-muted">No files uploaded yet</h5>
+                    <p class="text-muted">Upload your first text file using the form above</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- File Upload Guidelines -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">✅ Allowed</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li>✓ Plain text files (.txt)</li>
+                            <li>✓ UTF-8 encoded content</li>
+                            <li>✓ Maximum 1MB file size</li>
+                            <li>✓ Safe text content only</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0">❌ Blocked</h6>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled mb-0">
+                            <li>✗ Executable files (.php, .exe, .js)</li>
+                            <li>✗ HTML/SVG files (.html, .svg, .xml)</li>
+                            <li>✗ Binary files with null bytes</li>
+                            <li>✗ Files with script tags</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-5 mb-3">
+            <hr>
+            <p class="text-muted">
+                <small>Secure File Upload System • Protected against common web vulnerabilities</small>
+            </p>
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Enhanced file upload handling
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            const fileInput = document.getElementById('fileInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const spinner = uploadBtn.querySelector('.spinner-border');
+            
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const fileName = file.name.toLowerCase();
+                
+                // Basic client-side validation
+                if (!fileName.endsWith('.txt')) {
+                    e.preventDefault();
+                    alert('Error: Only .txt files are allowed.');
+                    return;
+                }
+                
+                if (file.size > 1024 * 1024) {
+                    e.preventDefault();
+                    alert('Error: File size must be less than 1MB.');
+                    return;
+                }
+                
+                // Show loading state
+                spinner.classList.remove('d-none');
+                uploadBtn.disabled = true;
+                uploadBtn.innerHTML = 'Uploading... <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+            }
+        });
+
+        // File input change handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = this.files[0];
+            if (file) {
+                console.log('File selected:', file.name, 'Size:', file.size, 'bytes');
+            }
+        });
+
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+</body>
+</html>
